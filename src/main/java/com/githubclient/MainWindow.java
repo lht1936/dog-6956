@@ -384,12 +384,30 @@ public class MainWindow extends JFrame {
         if (username.isEmpty() || password.isEmpty()) {
             log("警告: 用户名或密码为空，某些操作可能需要认证。");
             JOptionPane.showMessageDialog(this, 
-                "用户名或密码为空，某些操作可能需要认证。", 
+                "用户名或密码为空，某些操作可能需要认证。\n\n注意: GitHub不再支持密码认证，请使用Personal Access Token (PAT)。", 
                 "提示", JOptionPane.WARNING_MESSAGE);
+        } else {
+            int option = JOptionPane.showConfirmDialog(this, 
+                "重要提示:\n\n" +
+                "1. GitHub不再支持账户密码进行Git操作\n" +
+                "2. 密码/Token字段应该填入GitHub Personal Access Token (PAT)\n" +
+                "3. Token需要 'repo' 权限才能推送代码\n\n" +
+                "用户名: " + username + "\n" +
+                "确认使用这些凭证？", 
+                "确认凭证", 
+                JOptionPane.YES_NO_OPTION, 
+                JOptionPane.INFORMATION_MESSAGE);
+            
+            if (option != JOptionPane.YES_OPTION) {
+                return;
+            }
         }
         
         gitService.setCredentials(username, password);
-        log("凭证已设置。");
+        log("凭证已设置。用户名: " + (username.isEmpty() ? "未设置" : username));
+        if (!password.isEmpty()) {
+            log("密码/Token长度: " + password.length() + " 字符");
+        }
     }
     
     private void refreshBranches() {
@@ -549,22 +567,53 @@ public class MainWindow extends JFrame {
             return;
         }
         
+        if (!gitService.hasCredentials()) {
+            log("警告: 未设置凭证，推送可能需要认证。");
+            int option = JOptionPane.showConfirmDialog(this, 
+                "尚未设置用户名和密码/Token，是否继续？\n公开仓库可能不需要认证，但私有仓库需要。", 
+                "确认", 
+                JOptionPane.YES_NO_OPTION, 
+                JOptionPane.WARNING_MESSAGE);
+            if (option != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+        
         String currentBranch = gitService.getCurrentBranch();
         log("正在 Push 分支: " + currentBranch);
+        log("当前用户: " + (gitService.getUsername() != null ? gitService.getUsername() : "未设置"));
         
         boolean success = gitService.push();
         
         if (success) {
-            log("Push 成功! (分支: " + currentBranch + ")");
+            log("✓ Push 成功! (分支: " + currentBranch + ")");
             JOptionPane.showMessageDialog(this, 
-                "Push 成功!", 
+                "Push 成功!\n分支: " + currentBranch, 
                 "成功", JOptionPane.INFORMATION_MESSAGE);
             refreshBranches();
         } else {
-            log("错误: Push 失败。");
+            String errorMsg = gitService.getLastErrorMessage();
+            if (errorMsg == null || errorMsg.isEmpty()) {
+                errorMsg = "未知错误，请检查控制台输出。";
+            }
+            
+            log("✗ Push 失败: " + errorMsg);
+            
+            StringBuilder fullErrorMsg = new StringBuilder();
+            fullErrorMsg.append("Push 失败!\n\n");
+            fullErrorMsg.append("错误详情:\n");
+            fullErrorMsg.append(errorMsg);
+            fullErrorMsg.append("\n\n");
+            fullErrorMsg.append("可能的原因:\n");
+            fullErrorMsg.append("1. 凭证错误（用户名/Token不正确）\n");
+            fullErrorMsg.append("2. 网络连接问题\n");
+            fullErrorMsg.append("3. 远程分支有新提交，需要先pull\n");
+            fullErrorMsg.append("4. 没有推送权限\n");
+            
             JOptionPane.showMessageDialog(this, 
-                "Push 失败，请检查凭证和网络连接。", 
-                "错误", JOptionPane.ERROR_MESSAGE);
+                fullErrorMsg.toString(), 
+                "Push 失败", 
+                JOptionPane.ERROR_MESSAGE);
         }
     }
     

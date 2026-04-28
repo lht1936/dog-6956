@@ -74,6 +74,16 @@
                     </archive>
                 </configuration>
             </plugin>
+            
+            <!-- Exec Maven Plugin - 直接运行程序 -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.0.0</version>
+                <configuration>
+                    <mainClass>com.githubclient.Main</mainClass>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

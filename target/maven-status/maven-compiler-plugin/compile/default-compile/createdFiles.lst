@@ -1,0 +1,6 @@
+com/githubclient/MainWindow.class
+com/githubclient/Main.class
+com/githubclient/GitService.class
+com/githubclient/MainWindow$1.class
+com/githubclient/MainWindow$BranchTreeCellRenderer.class
+com/githubclient/MainWindow$BranchInfo.class
